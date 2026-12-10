@@ -1,3 +1,4 @@
+// configuration
 #pragma once
 
 /* ---------------- Tap-hold (home row mods, layer-tap) ---------------- */

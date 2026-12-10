@@ -12,7 +12,7 @@ enum layers {
 
 
 #define NUM_ESC LT(_NUM, KC_SPC)
-#define NUM_BSPC  LT(_EX, KC_BSPC)
+#define NUM_BSPC  LT(_NUM, KC_BSPC)
 #define NAV_L LT(_NAV, QK_LEAD)
 #define HML_TAB LT(_HMOD, KC_TAB)
 
@@ -38,6 +38,16 @@ enum layers {
 #define HM_RCB RGUI_T(KC_RCBR)
 
 
+// doble tap (tap dance)
+enum {
+    TD_BSLS,
+};
+
+tap_dance_action_t tap_dance_actions[] = {
+    [TD_BSLS] = ACTION_TAP_DANCE_DOUBLE(KC_BSLS, S(KC_BSLS)),
+};
+
+
 /* ------------------------------------------------------------------ */
 /* Keymap                                                              */
 /* ------------------------------------------------------------------ */
@@ -57,30 +67,37 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 
     [_NAV] = LAYOUT_split_3x5_3(
-        KC_1, KC_2, KC_3, KC_4,		 KC_5,											 KC_6,		KC_7,		 KC_8,		KC_9,		 KC_0,
-				HM_A, HM_R, HM_S, HM_T,		 KC_D,											 KC_H,		KC_LEFT, KC_UP,		KC_DOWN, KC_RIGHT,
-				KC_Z, KC_X, KC_C, KC_V,		 KC_B,											 KC_K,		KC_M,		 KC_COMM, KC_DOT,  KC_SLSH,
-													NUM_ESC, KC_SPC, KC_TRNS,		HML_TAB, KC_ENT, NUM_BSPC),
+        KC_1,    KC_2,   KC_3,     KC_4,	 KC_5,							 KC_6,		 KC_7,		KC_8,		 KC_9,		KC_0,
+				HM_A,    HM_R,   HM_S,     HM_T,	 KC_D,							 TG(_NAV), KC_LEFT, KC_UP,	 KC_DOWN, KC_RIGHT,
+				KC_UNDO, KC_CUT, KC_COPY,  KC_PSTE, KC_B,							 KC_K,		 KC_M,		KC_COMM, KC_DOT,  KC_SLSH,
+												 NUM_ESC,  KC_SPC, KC_TRNS,		HML_TAB, KC_ENT,   NUM_BSPC),
 
     [_NUM] = LAYOUT_split_3x5_3(
-        KC_1, KC_2, KC_3, KC_4,		KC_5,											 KC_6,			 KC_7,	 KC_8, KC_9, KC_0,
-				HM_LCB, HM_LBR, HM_LPA, HM_PLS,	KC_EQL,							 S(KC_MINS), HM_MNS, HM_RPA, HM_RBR, HM_RCB,
-				KC_Z, KC_X, KC_C, KC_V,		KC_B,											 KC_K,			 KC_M,	 KC_COMM, KC_GRV, KC_BSLS,
-													KC_ESC, KC_SPC, NAV_L,		HML_TAB, KC_ENT, KC_DEL),
+        KC_1,			KC_2,		KC_3,		 KC_4,		KC_5,												 KC_6,			 KC_7,		KC_8,		 KC_9,	 KC_0,
+				HM_LCB,		HM_LBR, HM_LPA,  HM_PLS,	KC_EQL,											 S(KC_MINS), HM_MNS,	HM_RPA,  HM_RBR, HM_RCB,
+				TG(_NUM), KC_GRV, TD_BSLS, KC_COLN, S(KC_8),										 S(KC_QUOT), KC_QUOT, KC_COMM, KC_DOT, KC_SLSH,
+																	 KC_ESC,	KC_SPC,  NAV_L,			HML_TAB, KC_ENT, KC_DEL),
+};
+
 
 
 /* ------------------------------------------------------------------ */
 /* Combos                                                              */
 /* ------------------------------------------------------------------ */
 enum combos {
-  C_PAREN, // , + .      -> "()" puis curseur entre les parenthèses
-           // (COMBO_ACTION)
+  C_PAREN, // , + .      -> "()" puis curseur entre les parenthèses "<-"
+	C_CBRK,
+	C_BRAK,
 };
 
 const uint16_t PROGMEM combo_paren[] = {KC_COMM, KC_DOT, COMBO_END};
+const uint16_t PROGMEM combo_cbrak[] = {KC_DOT, KC_SLSH, COMBO_END};
+const uint16_t PROGMEM combo_brakt[] = {KC_COMM, KC_SLSH, COMBO_END};
 
 combo_t key_combos[] = {
     [C_PAREN] = COMBO_ACTION(combo_paren),
+    [C_CBRK] = COMBO_ACTION(combo_cbrak),
+    [C_BRAK] = COMBO_ACTION(combo_brakt),
 };
 
 void process_combo_event(uint16_t combo_index, bool pressed) {
@@ -90,8 +107,40 @@ void process_combo_event(uint16_t combo_index, bool pressed) {
       SEND_STRING("()" SS_TAP(X_LEFT));
     }
     break;
+
+  case C_CBRK:
+    if (pressed) {
+      SEND_STRING("{}" SS_TAP(X_LEFT));
+    }
+    break;
+
+  case C_BRAK:
+    if (pressed) {
+      SEND_STRING("[]" SS_TAP(X_LEFT));
+    }
+    break;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Leader key : QK_LEAD puis une séquence                              */
+/* ------------------------------------------------------------------ */
+void leader_end_user(void) {
+    if (leader_sequence_one_key(KC_E)) {
+        SEND_STRING("prenom.nom@example.com");
+
+    } else if (leader_sequence_two_keys(KC_G, KC_S)) {
+        SEND_STRING("git status" SS_TAP(X_ENTER));
+
+    } else if (leader_sequence_two_keys(KC_G, KC_P)) {
+        SEND_STRING("git push" SS_TAP(X_ENTER));
+
+    } else if (leader_sequence_two_keys(KC_T, KC_C)) {
+        tap_code16(C(KC_B));
+        tap_code(KC_C);
+    }
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Key overrides                                                       */
