@@ -20,7 +20,7 @@
 #define ONESHOT_TIMEOUT 2000 // OSM / OSL : délai avant annulation (ms)
 
 #define COMBO_TERM 35 // fenêtre (ms) pour presser les deux touches d'un combo
-#define LEADER_TIMEOUT 300    // délai (ms) pour la séquence après Leader
+#define LEADER_TIMEOUT 500    // délai (ms) pour la séquence après Leader
 #define LEADER_PER_KEY_TIMING // le délai est relancé à chaque touche de la
                               // séquence
 

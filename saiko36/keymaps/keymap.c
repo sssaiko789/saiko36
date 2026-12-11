@@ -47,6 +47,14 @@ tap_dance_action_t tap_dance_actions[] = {
     [TD_BSLS] = ACTION_TAP_DANCE_DOUBLE(KC_BSLS, S(KC_BSLS)),
 };
 
+/* ------------------------------------------------------------------ */
+/* Keycodes personnalisés (macros)                                     */
+/* ------------------------------------------------------------------ */
+enum custom_keycodes {
+    M_EMAIL1,               // texte fixe (adresse e-mail)
+    M_EMAIL2,
+    M_EMAIL3,
+};
 
 /* ------------------------------------------------------------------ */
 /* Keymap                                                              */
@@ -77,6 +85,12 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 				HM_LCB,		HM_LBR, HM_LPA,  HM_PLS,	KC_EQL,											 S(KC_MINS), HM_MNS,	HM_RPA,  HM_RBR, HM_RCB,
 				TG(_NUM), KC_GRV, TD_BSLS, KC_COLN, S(KC_8),										 S(KC_QUOT), KC_QUOT, KC_COMM, KC_DOT, KC_SLSH,
 																	 KC_ESC,	KC_SPC,  NAV_L,			HML_TAB, KC_ENT, KC_DEL),
+
+    [_FNC] = LAYOUT_split_3x5_3(
+        KC_F1, KC_F2, KC_F3, KC_F4,	KC_F5,				       	    KC_F6, KC_F7, KC_F8, KC_F9,	KC_F10,
+				KC_F11, KC_F12, KC_BRID, KC_BRIU, KC_F13,							 KC_CAPS, KC_VOLU, KC_VOLD, KC_INS,   KC_O,
+				KC_Z, KC_X, KC_CALC, KC_V,		 KC_B,									KC_K, KC_MUTE, M_EMAIL1, M_EMAIL2, M_EMAIL3,
+													NUM_ESC, KC_SPC, NAV_L,			HML_TAB, KC_ENT, NUM_BSPC),
 };
 
 
@@ -125,22 +139,78 @@ void process_combo_event(uint16_t combo_index, bool pressed) {
 /* ------------------------------------------------------------------ */
 /* Leader key : QK_LEAD puis une séquence                              */
 /* ------------------------------------------------------------------ */
+
+// Touches pour lesquelles la séquence se termine tout de suite
+static const uint16_t instant_keys[] = {
+		KC_N, KC_E, KC_I, KC_O,
+    KC_F,
+    KC_A, KC_R, KC_S, KC_T,
+    KC_ENT,
+};
+
+static const uint16_t neio_keys[]   = { KC_N,    KC_E,    KC_I,  KC_O    };
+static const uint16_t neio_arrows[] = { KC_LEFT, KC_DOWN, KC_UP, KC_RGHT };
+
+static const uint16_t arst_keys[]   = { KC_A, KC_R, KC_S, KC_T };
+static const uint16_t arst_mods[] = { KC_LGUI, KC_LALT, KC_LCTL, KC_LSFT };
+
+bool leader_add_user(uint16_t keycode) {
+    // for (uint8_t i = 0; i < ARRAY_SIZE(instant_keys); i++) {
+    //     if (leader_sequence_one_key(instant_keys[i])) {
+    //         return true;
+    //     }
+    // }
+    // return false;
+		return true;
+}
+
 void leader_end_user(void) {
-    if (leader_sequence_one_key(KC_E)) {
-        SEND_STRING("prenom.nom@example.com");
+    if (leader_sequence_one_key(KC_ENT)) {
+        layer_move(_BASE);
+        return;
+    }
 
-    } else if (leader_sequence_two_keys(KC_G, KC_S)) {
-        SEND_STRING("git status" SS_TAP(X_ENTER));
+    if (leader_sequence_one_key(KC_F)) {
+        layer_on(_FNC);
+        return;
+    }
 
-    } else if (leader_sequence_two_keys(KC_G, KC_P)) {
-        SEND_STRING("git push" SS_TAP(X_ENTER));
+    for (uint8_t i = 0; i < ARRAY_SIZE(neio_keys); i++) {
+        if (leader_sequence_one_key(neio_keys[i])) {
+            tap_code(neio_arrows[i]);  // seulement la flèche correspondante
+            layer_on(_NAV);
+            return;
+        }
+    }
 
-    } else if (leader_sequence_two_keys(KC_T, KC_C)) {
-        tap_code16(C(KC_B));
-        tap_code(KC_C);
+    for (uint8_t i = 0; i < ARRAY_SIZE(arst_keys); i++) {
+        if (leader_sequence_one_key(arst_keys[i])) {
+						add_oneshot_mods(MOD_BIT(arst_mods[i]));
+            return;
+        }
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Macros personnalisées                                               */
+/* ------------------------------------------------------------------ */
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (!record->event.pressed) {
+        return true;
+    }
+    switch (keycode) {
+        case M_EMAIL1:
+            SEND_STRING("amalou.juju@gmail.com");
+            return false;
+        case M_EMAIL2:
+            SEND_STRING("amalou.jugurtha@gmail.com");
+            return false;
+        case M_EMAIL3:
+            SEND_STRING("amalou.jugurtha@outlook.com");
+            return false;
+    }
+    return true;
+}
 
 /* ------------------------------------------------------------------ */
 /* Key overrides                                                       */
